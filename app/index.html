@@ -417,7 +417,7 @@ async function openFile(){
     const txt=await io.read();
     if(txt){const o=JSON.parse(txt);const ids=new Set();const ff=(Array.isArray(o.spese)?o.spese:[]).map(clean);
       ff.forEach(x=>ids.add(x.id));spese=ff.concat(spese.filter(x=>!ids.has(x.id)));budget=+o.budget||budget}
-    fileOn=true;$('#perm').style.display='none';$('#dir').style.display='inline-flex';$('#dir').onclick=()=>io.reveal().catch(()=>{});
+    fileOn=true;$('#dir').style.display='inline-flex';$('#dir').onclick=()=>io.reveal().catch(()=>{});
     saveLocal();render();await writeFile();
   }catch(e){status('Impossibile leggere il file: '+(e&&e.message||e),'Attenzione')}
 }
