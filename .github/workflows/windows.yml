@@ -1,0 +1,54 @@
+name: Compila Le mie spese per Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Numero di versione (1.0.N, cresce a ogni compilazione)
+        shell: bash
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+
+      - name: Installa le dipendenze
+        run: npm install --no-audit --no-fund
+
+      - name: Crea l'installer
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Pubblica la release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          V="1.0.${{ github.run_number }}"
+          SETUP="dist/Le-mie-spese-Setup-$V.exe"
+          ls -la dist
+          test -f "$SETUP"
+          gh release create "v$V" "$SETUP" --repo "$GITHUB_REPOSITORY" \
+            --title "Le mie spese $V" \
+            --notes "Scarica **Le-mie-spese-Setup-$V.exe** e aprilo. Se Windows mostra \"PC protetto da Windows\", premi *Ulteriori informazioni* → *Esegui comunque*. Le versioni successive si aggiornano da sole."
+          gh release view latest-win --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create latest-win --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Le mie spese (aggiornamenti automatici)" \
+              --notes "Usata dall'app per aggiornarsi da sola. Per installare scarica l'ultima release vX.Y.Z."
+          gh release upload latest-win "$SETUP" "$SETUP.blockmap" dist/latest.yml --repo "$GITHUB_REPOSITORY" --clobber
+          # tieni nella release fissa solo l'ultima versione
+          for a in $(gh release view latest-win --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'); do
+            case "$a" in latest.yml|"Le-mie-spese-Setup-$V.exe"|"Le-mie-spese-Setup-$V.exe.blockmap") ;; *) gh release delete-asset latest-win "$a" --repo "$GITHUB_REPOSITORY" -y ;; esac
+          done
