@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Le mie spese",
+  "version": "1.1.0",
+  "identifier": "com.fambokki.lemiespese",
+  "build": { "frontendDist": "../app" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "label": "main", "title": "Le mie spese", "width": 1280, "height": 860, "minWidth": 420, "minHeight": 520, "center": true }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "publisher": "Fambokki",
+    "shortDescription": "Tieni traccia delle spese",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser", "languages": ["Italian"], "displayLanguageSelector": false }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBDQkVFMUU3ODUwREY2NjUKUldSbDlnMkY1K0crRE8xU3prbXNsVytUbTFLakRzWlc1R2U0bDJJdEJaQnFsOTJwcmwwUDFNUVkK",
+      "endpoints": ["https://github.com/Fambokki/Spese/releases/download/latest-win/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}
