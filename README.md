@@ -19,3 +19,9 @@ Gli aggiornamenti sono firmati: serve il secret `TAURI_SIGNING_PRIVATE_KEY` nel 
 ## Struttura
 - `app/index.html` — interfaccia (HTML/CSS/JS in un solo file, font inclusi)
 - `src-tauri/` — app desktop in Rust: lettura/scrittura del file, backup, aggiornamenti
+
+## Android
+La cartella `android/` contiene l'app Android (Kotlin + Jetpack Compose, Material Design 3 con colori dinamici).
+Ogni modifica lì avvia `.github/workflows/android.yml`, che pubblica l'APK nella release `android-v1.0.N`.
+Le spese restano solo nel telefono (il backup di Google è disattivato); dal menu si possono salvare
+un backup completo (stesso formato di `spese.json` della versione Windows) o il CSV del mese.
