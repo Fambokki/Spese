@@ -374,49 +374,73 @@ struct GraficoCategorie: View {
     @Binding var filtro: String
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        VStack(spacing: 18) {
             Chart(perCat) { v in
-                SectorMark(angle: .value("Importo", v.totale), innerRadius: .ratio(0.62), angularInset: 1.5)
-                    .cornerRadius(4)
+                SectorMark(angle: .value("Importo", v.totale), innerRadius: .ratio(0.64), angularInset: 1.5)
+                    .cornerRadius(5)
                     .foregroundStyle(categoria(v.nome).colore)
                     .opacity(filtro.isEmpty || filtro == v.nome ? 1 : 0.3)
             }
-            .frame(width: 120, height: 120)
+            .chartLegend(.hidden)
+            .frame(width: 190, height: 190)
             .overlay {
-                VStack(spacing: 0) {
-                    Text(euroTondo(totale)).font(.subheadline.weight(.bold)).minimumScaleFactor(0.6).lineLimit(1)
-                    Text("totale").font(.caption2).foregroundStyle(.secondary)
+                VStack(spacing: 2) {
+                    Text(euroTondo(totale))
+                        .font(.title3.weight(.bold)).monospacedDigit()
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                    Text(filtro.isEmpty ? "totale" : categoria(filtro).breve)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .frame(width: 70)
+                .frame(width: 110)
             }
-            VStack(spacing: 4) {
+            .frame(maxWidth: .infinity)
+
+            VStack(spacing: 2) {
                 ForEach(perCat) { v in
                     let c = categoria(v.nome)
                     Button {
                         filtro = filtro == v.nome ? "" : v.nome
                     } label: {
-                        HStack(spacing: 8) {
-                            Circle().fill(c.colore).frame(width: 9, height: 9)
-                            Text(c.breve).font(.subheadline).lineLimit(1)
-                            Spacer(minLength: 4)
-                            Text("\(Int((v.totale / totale * 100).rounded()))%").font(.caption).foregroundStyle(.secondary)
-                            Text(euro(v.totale)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        HStack(spacing: 10) {
+                            IconaCategoria(c: c, lato: 30)
+                            Text(c.nome)
+                                .font(.subheadline)
+                                .lineLimit(1)
+                                .layoutPriority(0)
+                            Spacer(minLength: 8)
+                            Text("\(Int((v.totale / totale * 100).rounded()))%")
+                                .font(.caption.weight(.medium)).monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(width: 38, alignment: .trailing)
+                            Text(euro(v.totale))
+                                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minWidth: 84, alignment: .trailing)
                         }
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(filtro == v.nome ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .padding(.horizontal, 8).padding(.vertical, 6)
+                        .background(filtro == v.nome ? Color.accentColor.opacity(0.15) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 10)
     }
 }
 
 struct GraficoGiorni: View {
     let mese: Mese
     let spese: [Spesa]
+
+    private struct Giorno: Identifiable {
+        let numero: Int
+        let valore: Double
+        var id: Int { numero }
+        var etichetta: String { String(numero) }
+    }
 
     var body: some View {
         let n = mese.giorni
@@ -425,23 +449,33 @@ struct GraficoGiorni: View {
         let oggi = mese == Mese.corrente ? Calendar.current.component(.day, from: Date()) : -1
         let massimo = valori.max() ?? 0
         let top = (valori.firstIndex(of: massimo) ?? 0) + 1
+        let giorni = (1...n).map { Giorno(numero: $0, valore: valori[$0 - 1]) }
+        let segnati = Set([1, 5, 10, 15, 20, 25, n].map(String.init))
 
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 12) {
             if massimo > 0 {
-                Text("Giorno più caro: \(top) · \(euro(massimo))").font(.footnote).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Image(systemName: "flame.fill").foregroundStyle(.orange)
+                    Text("Giorno più caro: **\(top)** · \(euro(massimo))")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
-            Chart(1...n, id: \.self) { g in
-                BarMark(x: .value("Giorno", g), y: .value("Euro", valori[g - 1]), width: .ratio(0.7))
+            Chart(giorni) { g in
+                BarMark(x: .value("Giorno", g.etichetta), y: .value("Euro", g.valore))
                     .cornerRadius(3)
-                    .foregroundStyle(g == oggi ? Color.orange : Color.accentColor)
+                    .foregroundStyle(g.numero == oggi ? Color.orange : (g.valore > 0 ? Color.accentColor : Color.secondary.opacity(0.25)))
             }
             .chartXAxis {
-                AxisMarks(values: [1, 5, 10, 15, 20, 25, 30].filter { $0 <= n }) { _ in AxisValueLabel() }
+                AxisMarks(values: giorni.map(\.etichetta).filter { segnati.contains($0) }) { _ in
+                    AxisValueLabel(centered: true)
+                }
             }
             .chartYAxis(.hidden)
-            .frame(height: 120)
+            .chartYScale(domain: 0...(massimo > 0 ? massimo * 1.08 : 1))
+            .frame(height: 140)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 10)
     }
 }
 
