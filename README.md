@@ -28,6 +28,6 @@ un backup completo (stesso formato di `spese.json` della versione Windows) o il 
 
 ## iPhone
 La cartella `ios/` contiene l'app per iPhone (SwiftUI, Swift Charts, simboli SF). GitHub Actions la compila
-su macOS senza firma e pubblica l'`.ipa` nella release `ios-v1.0.N`; si installa con SideStore o Sideloadly.
+su macOS senza firma e pubblica l'`.ipa` nella release `ios-v1.0.N`; si installa dal PC con Sideloadly (anche via Wi-Fi).
 Le spese stanno in `Documenti/spese.json` dell'app (visibile nell'app File, escluso dal backup iCloud);
 dal menu ⋯ si esportano backup e CSV compatibili con le versioni Windows e Android.

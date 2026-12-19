@@ -3,13 +3,13 @@ import Foundation
 /// Controlla su GitHub se c'è una versione più recente (release "ios-v1.0.N").
 /// Legge solo l'elenco delle versioni: nessun dato personale lascia il telefono.
 enum Aggiornamenti {
-    static let sorgente = "https://github.com/Fambokki/Spese/releases/download/ios-source/source.json"
     static let pagina = URL(string: "https://github.com/Fambokki/Spese/releases")!
 
     struct Versione: Equatable {
         let nome: String     // 1.0.N
         let build: Int       // N
         let ipa: URL
+        var pagina: URL { URL(string: "https://github.com/Fambokki/Spese/releases/tag/ios-v\(nome)")! }
     }
 
     static var buildInstallata: Int {
@@ -44,19 +44,5 @@ enum Aggiornamenti {
         }
         guard let ultima = candidati.max(by: { $0.build < $1.build }), ultima.build > buildInstallata else { return nil }
         return ultima
-    }
-
-    /// Link che apre SideStore e installa direttamente l'.ipa.
-    static func linkInstallazione(_ v: Versione) -> URL? {
-        var c = URLComponents(); c.scheme = "sidestore"; c.host = "install"
-        c.queryItems = [URLQueryItem(name: "url", value: v.ipa.absoluteString)]
-        return c.url
-    }
-
-    /// Link che aggiunge la sorgente "Le mie spese" a SideStore.
-    static var linkSorgente: URL? {
-        var c = URLComponents(); c.scheme = "sidestore"; c.host = "source"
-        c.queryItems = [URLQueryItem(name: "url", value: sorgente)]
-        return c.url
     }
 }

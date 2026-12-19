@@ -67,12 +67,14 @@ struct ContentView: View {
                             Spacer(minLength: 0)
                         }
                         Button {
-                            apriSideStore(Aggiornamenti.linkInstallazione(v))
+                            openURL(v.pagina)
                         } label: {
-                            Label("Aggiorna con SideStore", systemImage: "arrow.down.circle.fill").frame(maxWidth: .infinity)
+                            Label("Scarica da GitHub", systemImage: "arrow.down.circle.fill").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                         .listRowSeparator(.hidden)
+                        Text("Poi installa l'.ipa dal PC con Sideloadly sopra quella attuale: le spese restano.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 Section {
@@ -181,10 +183,7 @@ struct ContentView: View {
                                 mostra(v == nil ? "Hai già l'ultima versione (\(Aggiornamenti.versioneInstallata))" : "Disponibile la versione \(v!.nome)")
                             }
                         } label: { Label("Cerca aggiornamenti", systemImage: "arrow.triangle.2.circlepath") }
-                        Button {
-                            UIPasteboard.general.string = Aggiornamenti.sorgente
-                            apriSideStore(Aggiornamenti.linkSorgente)
-                        } label: { Label("Aggiungi a SideStore", systemImage: "plus.app") }
+
                     } label: {
                         Image(systemName: "ellipsis")
                     }
@@ -258,14 +257,6 @@ struct ContentView: View {
             }
             .animation(.snappy, value: avviso)
             .sensoryFeedback(.success, trigger: archivio.spese.count)
-        }
-    }
-
-    /// Apre SideStore; se non risponde, apre la pagina delle versioni su GitHub.
-    private func apriSideStore(_ url: URL?) {
-        guard let url else { openURL(Aggiornamenti.pagina); return }
-        openURL(url) { riuscito in
-            if !riuscito { openURL(Aggiornamenti.pagina) }
         }
     }
 
