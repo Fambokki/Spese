@@ -1,0 +1,35 @@
+name: LeMieSpese
+options:
+  bundleIdPrefix: com.fambokki
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  LeMieSpese:
+    type: application
+    platform: iOS
+    sources:
+      - path: LeMieSpese
+    info:
+      path: LeMieSpese/Info.plist
+      properties:
+        CFBundleDisplayName: Le mie spese
+        CFBundleDevelopmentRegion: it
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fambokki.lemiespese
+        PRODUCT_NAME: LeMieSpese
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""

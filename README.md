@@ -25,3 +25,9 @@ La cartella `android/` contiene l'app Android (Kotlin + Jetpack Compose, Materia
 Ogni modifica lì avvia `.github/workflows/android.yml`, che pubblica l'APK nella release `android-v1.0.N`.
 Le spese restano solo nel telefono (il backup di Google è disattivato); dal menu si possono salvare
 un backup completo (stesso formato di `spese.json` della versione Windows) o il CSV del mese.
+
+## iPhone
+La cartella `ios/` contiene l'app per iPhone (SwiftUI, Swift Charts, simboli SF). GitHub Actions la compila
+su macOS senza firma e pubblica l'`.ipa` nella release `ios-v1.0.N`; si installa con SideStore o Sideloadly.
+Le spese stanno in `Documenti/spese.json` dell'app (visibile nell'app File, escluso dal backup iCloud);
+dal menu ⋯ si esportano backup e CSV compatibili con le versioni Windows e Android.
