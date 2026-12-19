@@ -56,3 +56,52 @@ jobs:
           gh release create "ios-v$V" "$IPA" --repo "$GITHUB_REPOSITORY" \
             --title "Le mie spese per iPhone $V" \
             --notes "Scarica **$IPA** e installalo con SideStore (o Sideloadly dal PC). Per aggiornare installa la nuova versione sopra la vecchia: le spese restano."
+
+      - name: Aggiorna la sorgente per SideStore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          V="1.0.${{ github.run_number }}"
+          IPA="Le-mie-spese-$V.ipa"
+          SIZE=$(stat -f%z "$IPA")
+          REPO="$GITHUB_REPOSITORY"
+          export V IPA SIZE REPO BUILD="${{ github.run_number }}"
+          python3 - <<'PY'
+          import json, os, datetime
+          repo = os.environ["REPO"]; v = os.environ["V"]
+          base = f"https://github.com/{repo}"
+          src = {
+            "name": "Le mie spese",
+            "identifier": "com.fambokki.lemiespese.sorgente",
+            "subtitle": "Le app di Fambokki",
+            "website": base,
+            "apps": [{
+              "name": "Le mie spese",
+              "bundleIdentifier": "com.fambokki.lemiespese",
+              "developerName": "Fambokki",
+              "subtitle": "Tieni traccia delle spese",
+              "localizedDescription": "Spese per mese e categoria, budget, grafici, backup e CSV. I dati restano solo sull'iPhone.",
+              "iconURL": f"https://raw.githubusercontent.com/{repo}/main/ios/LeMieSpese/Assets.xcassets/AppIcon.appiconset/icon.png",
+              "tintColor": "0B5D4B",
+              "category": "utilities",
+              "versions": [{
+                "version": v,
+                "buildVersion": os.environ["BUILD"],
+                "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "localizedDescription": f"Le mie spese {v}",
+                "downloadURL": f"{base}/releases/download/ios-v{v}/{os.environ['IPA']}",
+                "size": int(os.environ["SIZE"]),
+                "minOSVersion": "18.0"
+              }],
+              "appPermissions": {"entitlements": [], "privacy": {}}
+            }],
+            "news": []
+          }
+          json.dump(src, open("source.json", "w"), ensure_ascii=False, indent=2)
+          PY
+          gh release view ios-source --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create ios-source --repo "$REPO" --prerelease \
+              --title "Le mie spese per iPhone (sorgente SideStore)" \
+              --notes "Aggiungi a SideStore questa sorgente: https://github.com/$REPO/releases/download/ios-source/source.json"
+          gh release upload ios-source source.json --repo "$REPO" --clobber

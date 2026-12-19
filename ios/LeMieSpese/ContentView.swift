@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Charts
 import UniformTypeIdentifiers
 
@@ -36,6 +37,8 @@ struct ContentView: View {
     @State private var esportaTipo: UTType = .commaSeparatedText
     @State private var esportaNome = ""
     @State private var importa = false
+    @State private var nuovaVersione: Aggiornamenti.Versione?
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let correnti = archivio.delMese(mese.chiave)
@@ -52,6 +55,26 @@ struct ContentView: View {
 
         NavigationStack {
             List {
+                if let v = nuovaVersione {
+                    Section {
+                        HStack(spacing: 14) {
+                            Image(systemName: "arrow.down.app.fill")
+                                .font(.title).foregroundStyle(Color.accentColor)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Aggiornamento disponibile").font(.headline)
+                                Text("Versione \(v.nome) · le spese restano").font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        Button {
+                            apriSideStore(Aggiornamenti.linkInstallazione(v))
+                        } label: {
+                            Label("Aggiorna con SideStore", systemImage: "arrow.down.circle.fill").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .listRowSeparator(.hidden)
+                    }
+                }
                 Section {
                     SelettoreMese(mese: $mese)
                         .listRowBackground(Color.clear)
@@ -123,8 +146,16 @@ struct ContentView: View {
                         }
                     }
                 }
+
+                Section {
+                    Text("Le mie spese \(Aggiornamenti.versioneInstallata) · dati solo su questo iPhone")
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
             }
             .listStyle(.insetGrouped)
+            .task { nuovaVersione = await Aggiornamenti.cerca() }
             .navigationTitle("Le mie spese")
             .searchable(text: $cerca, prompt: "Cerca nelle note o categorie")
             .toolbar {
@@ -142,6 +173,18 @@ struct ContentView: View {
                             esportaNome = "spese-backup-\(dataISO(Date())).json"; esporta = true
                         } label: { Label("Salva backup completo", systemImage: "externaldrive") }
                         Button { importa = true } label: { Label("Importa backup o CSV", systemImage: "square.and.arrow.down") }
+                        Divider()
+                        Button {
+                            Task {
+                                let v = await Aggiornamenti.cerca()
+                                nuovaVersione = v
+                                mostra(v == nil ? "Hai già l'ultima versione (\(Aggiornamenti.versioneInstallata))" : "Disponibile la versione \(v!.nome)")
+                            }
+                        } label: { Label("Cerca aggiornamenti", systemImage: "arrow.triangle.2.circlepath") }
+                        Button {
+                            UIPasteboard.general.string = Aggiornamenti.sorgente
+                            apriSideStore(Aggiornamenti.linkSorgente)
+                        } label: { Label("Aggiungi a SideStore", systemImage: "plus.app") }
                     } label: {
                         Image(systemName: "ellipsis")
                     }
@@ -215,6 +258,14 @@ struct ContentView: View {
             }
             .animation(.snappy, value: avviso)
             .sensoryFeedback(.success, trigger: archivio.spese.count)
+        }
+    }
+
+    /// Apre SideStore; se non risponde, apre la pagina delle versioni su GitHub.
+    private func apriSideStore(_ url: URL?) {
+        guard let url else { openURL(Aggiornamenti.pagina); return }
+        openURL(url) { riuscito in
+            if !riuscito { openURL(Aggiornamenti.pagina) }
         }
     }
 

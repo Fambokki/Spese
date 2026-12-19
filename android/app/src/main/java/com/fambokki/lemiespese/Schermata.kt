@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -166,6 +167,27 @@ fun SchermataSpese(vm: SpeseViewModel = viewModel()) {
         snack.currentSnackbarData?.dismiss(); snack.showSnackbar(t)
     }
 
+    // ---- aggiornamenti dall'app ----
+    var agg by remember { mutableStateOf<Aggiornamento?>(null) }
+    var progresso by remember { mutableStateOf<Float?>(null) }
+    val versione = remember { Aggiornamenti.versioneInstallata(ctx) }
+    LaunchedEffect(Unit) { agg = Aggiornamenti.cerca(ctx) }
+    fun avviaAggiornamento() {
+        val a = agg ?: return
+        if (progresso != null) return
+        if (!Aggiornamenti.puoInstallare(ctx)) {
+            Aggiornamenti.apriPermesso(ctx)
+            messaggio("Consenti l'installazione da questa app, poi tocca di nuovo Aggiorna")
+            return
+        }
+        scope.launch {
+            progresso = 0f
+            val f = Aggiornamenti.scarica(ctx, a) { progresso = it }
+            progresso = null
+            if (f == null) messaggio("Download non riuscito, riprova") else Aggiornamenti.installa(ctx, f)
+        }
+    }
+
     // ---- file: esporta / importa ----
     var daScrivere by remember { mutableStateOf("") }
     fun scrivi(uri: android.net.Uri?) {
@@ -223,6 +245,16 @@ fun SchermataSpese(vm: SpeseViewModel = viewModel()) {
                                 salvaBackup.launch("spese-backup-${LocalDate.now()}.json")
                             })
                         DropdownMenuItem(
+                            text = { Text("Cerca aggiornamenti") },
+                            leadingIcon = { Icon(Icons.Rounded.SystemUpdate, null) },
+                            onClick = {
+                                menu = false
+                                scope.launch {
+                                    val a = Aggiornamenti.cerca(ctx); agg = a
+                                    messaggio(if (a == null) "Hai già l'ultima versione ($versione)" else "Disponibile la versione ${a.versione}")
+                                }
+                            })
+                        DropdownMenuItem(
                             text = { Text("Importa backup o CSV") },
                             leadingIcon = { Icon(Icons.Rounded.FileUpload, null) },
                             onClick = { menu = false; apri.launch(arrayOf("application/json", "text/*", "*/*")) })
@@ -265,6 +297,9 @@ fun SchermataSpese(vm: SpeseViewModel = viewModel()) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + 100.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            agg?.let { a ->
+                item(key = "aggiornamento") { CartaAggiornamento(a, progresso) { avviaAggiornamento() } }
+            }
             item(key = "mese") {
                 SelettoreMese(ym, { mese = ym.minusMonths(1).toString() }, { mese = ym.plusMonths(1).toString() })
             }
@@ -342,6 +377,11 @@ fun SchermataSpese(vm: SpeseViewModel = viewModel()) {
                         },
                     )
                 }
+            }
+            item(key = "versione") {
+                Text("Le mie spese $versione · dati solo su questo telefono", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
             }
         }
     }
@@ -670,4 +710,26 @@ private fun DialogBudget(attuale: Double, onChiudi: () -> Unit, onSalva: (Double
         confirmButton = { TextButton(onClick = { onSalva(leggiImporto(testo)?.let { abs(it) } ?: 0.0) }) { Text("Salva") } },
         dismissButton = { TextButton(onClick = onChiudi) { Text("Annulla") } },
     )
+}
+
+@Composable
+private fun CartaAggiornamento(a: Aggiornamento, progresso: Float?, onAggiorna: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cs.tertiaryContainer, contentColor = cs.onTertiaryContainer)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.SystemUpdate, null)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Aggiornamento disponibile", style = MaterialTheme.typography.titleMedium)
+                    Text("Versione ${a.versione} · le spese restano", style = MaterialTheme.typography.bodySmall)
+                }
+                if (progresso == null) Button(onClick = onAggiorna) { Text("Aggiorna") }
+            }
+            if (progresso != null) {
+                LinearProgressIndicator(progress = { progresso }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), drawStopIndicator = {})
+                Text("Download in corso… ${(progresso * 100).roundToInt()}%", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }
